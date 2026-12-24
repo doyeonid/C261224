@@ -14,11 +14,11 @@ int main(int argc, char* argv[])
 	{
 		{1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
 		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
 		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
 		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
 		{1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
@@ -30,61 +30,110 @@ int main(int argc, char* argv[])
 
 	int PlayerX = 1;
 	int PlayerY = 1;
+	char PlayerShape = 'P';
 
+	int MonsterX = 8;
+	int MonsterY = 8;
+	char MonsterShape = 'M';
 
-	while (bRunning) {
-		
+	srand(unsigned int(time(nullptr)));
+
+	while (bRunning)
+	{
 		//Input
-		int Key;
-		Key = _getch(); //conio.h
+		int Key = 0;
+		int NextPlayerX = PlayerX;
+		int NextPlayerY = PlayerY;
 
-		cout << Key << endl;
+		int NextMonsterX = MonsterX;
+		int NextMonsterY = MonsterY;
+
+		int MonsterRand = rand() % 4;
+
+
+		if (_kbhit())
+		{
+			Key = _getch();
+			Key = tolower(Key);
+		}
 
 		//Tick
-
-		//전진
-		if (Key == 49) {
-			if (PlayerX == 8) {
-				if (PlayerY == 8) {
-					PlayerY = 0;
-				}
-				PlayerX = 0;
-				PlayerY++;
-			}
-			PlayerX++;
+		if (Key == 'w')
+		{
+			NextPlayerY--;
+		}
+		if (Key == 's')
+		{
+			NextPlayerY++;
+		}
+		if (Key == 'a')
+		{
+			NextPlayerX--;
+		}
+		if (Key == 'd')
+		{
+			NextPlayerX++;
+		}
+		if (Key == 27) //esc
+		{
+			bRunning = false;
 		}
 
-		//후진
-		if (Key == 50) {
-			PlayerX--;
-			if (PlayerX == 0) {
-				PlayerY--;
-				if (PlayerY == 0) {
-					PlayerY = 8;
-				}
-				PlayerX = 8;
-			}
+		if (MonsterRand == 0)
+		{
+			NextMonsterY--;
 		}
+		if (MonsterRand == 1)
+		{
+			NextMonsterY++;
+		}
+		if (MonsterRand == 2)
+		{
+			NextMonsterX--;
+		}
+		if (MonsterRand == 3)
+		{
+			NextMonsterX++;
+		}
+
+
+
+		//Predict
+		if (0 == Map[NextPlayerY][NextPlayerX])
+		{
+			PlayerX = NextPlayerX;
+			PlayerY = NextPlayerY;
+		}
+
+
+		if (0 == Map[NextMonsterY][NextMonsterX])
+		{
+			MonsterX = NextMonsterX;
+			MonsterY = NextMonsterY;
+		}
+
 
 		//Render
-		system("cls"); //삭제해줌
-
+		system("cls");
 		for (int Y = 0; Y < MAX_Y_SIZE; ++Y)
 		{
-			for (int X = 0; X < MAX_X_SIZE; ++X)				
+			for (int X = 0; X < MAX_X_SIZE; ++X)
 			{
 				if (PlayerX == X && PlayerY == Y)
 				{
-					cout << "P" << " ";
+					cout << PlayerShape << " ";
 				}
-				else 
+				else if (MonsterX == X && MonsterY == Y)
+				{
+					cout << MonsterShape << " ";
+				}
+				else
 				{
 					cout << MapData[Map[Y][X]] << " ";
 				}
 			}
 			cout << endl;
 		}
-		cout << endl;
 	}
 
 
