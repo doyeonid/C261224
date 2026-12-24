@@ -6,10 +6,286 @@ using namespace std;
 #define MAX_Y_SIZE		10
 #define MAX_X_SIZE		10
 
+//전역변수
+int Map[MAX_Y_SIZE][MAX_X_SIZE] =
+{
+	{1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+	{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+	{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+	{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+	{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+	{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+	{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+	{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+	{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+	{1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
+};
+
+char MapData[10] = { ' ', '#', };
+
+bool bRunning = true;
+
+//C++ compiler라서 지원됨.
+struct FVector2D
+{
+	int X;
+	int Y;
+};
+
+//c style struct 선언
+typedef struct _CharacterInfo {
+	FVector2D Location;
+	char Shape;
+	int HP;
+	int Attack;
+	int Defence;
+	float Percent;
+}FCharacterInfo;
+
+FCharacterInfo PlayerInfo { 1, 1, 'P', 100, 30, 10, 0.0f }; //초기화 //main에서 해도 됨
+FCharacterInfo MonsterInfo { 8, 8, 'M', 50, 20, 5, 0.0f};
+
+//PlayerInfo
+//int PlayerX = 1;
+//int PlayerY = 1;
+//char PlayerShape = 'P';
+//
+//MonsterInfo
+//int MonsterX = 8;
+//int MonsterY = 8;
+//char MonsterShape = 'M';
+
+int MonsterExcuteMoveTick = 10;
+int MonsterTickCount = 1;
+
+int NextPlayerX = 0;
+int NextPlayerY = 0;
+
+int NextMonsterX = 0;
+int NextMonsterY = 0;
+
+int Key = 0;
+
+//Declare
+//선언만 먼저해줌
+//Alt+Enter
+void Input();
+void Tick();
+void Render();
+
+bool Battle();
+
 
 int main(int argc, char* argv[])
 {
+	//PlayerInfo.X = 1;
+	//PlayerInfo.Y = 1;
+	//PlayerInfo.Shape = 'P';
 
+	while (bRunning)
+	{
+		Input();
+		Tick();
+		Render();
+	}
+
+	return 0;
+}
+
+
+//Implementation,Define
+void Input()
+{
+	Key = 0;
+
+	if (_kbhit())
+	{
+		Key = _getch();
+
+		Key = tolower(Key);
+	}
+}
+
+void Tick()
+{
+	int NextPlayerX = PlayerInfo.Location.X;
+	int NextPlayerY = PlayerInfo.Location.Y;
+
+	int NextMonsterX = MonsterInfo.Location.X;
+	int NextMonsterY = MonsterInfo.Location.Y;
+
+	if(Key == 'w')
+	{
+		NextPlayerY--;
+	}
+	if (Key == 's')
+	{
+		NextPlayerY++;
+	}
+	if (Key == 'a')
+	{
+		NextPlayerX--;
+	}
+	if (Key == 'd')
+	{
+		NextPlayerX++;
+	}
+	if (Key == 27) //esc
+	{
+		bRunning = false;
+	}
+
+	
+	if (MonsterTickCount % MonsterExcuteMoveTick == 0)
+	{
+		MonsterTickCount = 0;
+		int Direction = rand() % 4; // 0 ~ 3
+
+		if (Direction == 0)
+		{
+			NextMonsterY--;
+		}
+		else if (Direction == 1)
+		{
+			NextMonsterY++;
+		}
+		else if (Direction == 2)
+		{
+			NextMonsterX--;
+		}
+		else if (Direction == 3)
+		{
+			NextMonsterX++;
+		}
+	}
+
+	//Predict
+	if (0 == Map[NextPlayerY][NextPlayerX])
+	{
+		PlayerInfo.Location.X = NextPlayerX;
+		PlayerInfo.Location.Y = NextPlayerY;
+	}
+
+	if (0 == Map[NextMonsterY][NextMonsterX])
+	{
+		MonsterInfo.Location.X = NextMonsterX;
+		MonsterInfo.Location.Y = NextMonsterY;
+	}
+
+	//충돌 판정
+	if (MonsterInfo.Location.X == PlayerInfo.Location.X 
+		&& MonsterInfo.Location.Y == PlayerInfo.Location.Y)
+	{
+		//Battle
+		//bRunning = false;
+
+		if (Battle()) 
+		{
+			MonsterInfo.HP = 50;
+			MonsterInfo.Location.X = rand() % 8 + 1;
+			MonsterInfo.Location.Y = rand() % 8 + 1;
+		}
+		else 
+		{
+			bRunning = false;
+		}
+	}
+
+	MonsterTickCount++;
+}
+
+void Render()
+{
+	//Render
+	system("cls");
+	for (int Y = 0; Y < MAX_Y_SIZE; ++Y)
+	{
+		for (int X = 0; X < MAX_X_SIZE; ++X)
+		{
+			if (PlayerInfo.Location.X == X 
+				&& PlayerInfo.Location.Y == Y)
+			{
+				cout << PlayerInfo.Shape << " ";
+			}
+			else if (MonsterInfo.Location.X == X 
+				&& MonsterInfo.Location.Y == Y)
+			{
+				cout << MonsterInfo.Shape << " ";
+			}
+			else
+			{
+				cout << MapData[Map[Y][X]] << " ";
+			}
+		}
+		cout << endl;
+	}
+}
+
+bool Battle()
+{
+
+	int Type = 0;
+	while (PlayerInfo.HP > 0 && MonsterInfo.HP > 0)
+	{
+		cout << "PlayerHP는 " << PlayerInfo.HP << "입니다" << endl;
+		cout << "MonsterHP는 " << MonsterInfo.HP << "입니다" << endl;
+
+		cout << "1: 공격, 2: 방어" << endl;
+
+		cin >> Type;
+
+		PlayerInfo.Percent = (float)(rand() % 100 + 1) / 100.0f;
+		MonsterInfo.Percent = (float)(rand() % 100 + 1) / 100.0f;
+
+		if (Type == 1) 
+		{
+			PlayerInfo.HP -= MonsterInfo.Attack * MonsterInfo.Percent;
+			MonsterInfo.HP -= PlayerInfo.Attack * PlayerInfo.Percent;
+		}
+		else if (Type == 2) 
+		{
+			PlayerInfo.HP -= MonsterInfo.Defence * MonsterInfo.Percent;
+			MonsterInfo.HP -= PlayerInfo.Defence * PlayerInfo.Percent;
+		}
+		else 
+		{
+			cout << "다시" << endl;
+		}
+
+	}
+
+	PlayerInfo.HP = PlayerInfo.HP > 0 ? PlayerInfo.HP : 0;
+	MonsterInfo.HP = MonsterInfo.HP > 0 ? MonsterInfo.HP : 0;
+
+	cout << "PlayerHP는 " << PlayerInfo.HP << "입니다" << endl;
+	cout << "MonsterHP는 " << MonsterInfo.HP << "입니다" << endl;
+
+	if (PlayerInfo.HP == 0 && MonsterInfo.HP == 0) {
+		cout << "Draw" << endl;
+		return false;
+	}
+	else if (MonsterInfo.HP == 0) {
+		cout << "Win" << endl;
+		return true;
+	}
+	else {
+		cout << "Lose" << endl;
+		return false;
+	}
+
+	return false;
+}
+
+/* 구조체 구현
+	#include <iostream>
+	#include <conio.h>
+
+	using namespace std;
+
+	#define MAX_Y_SIZE		10
+	#define MAX_X_SIZE		10
+
+	//전역변수
 	int Map[MAX_Y_SIZE][MAX_X_SIZE] =
 	{
 		{1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
@@ -28,37 +304,92 @@ int main(int argc, char* argv[])
 
 	bool bRunning = true;
 
-	int PlayerX = 1;
-	int PlayerY = 1;
-	char PlayerShape = 'P';
-
-	int MonsterX = 8;
-	int MonsterY = 8;
-	char MonsterShape = 'M';
-
-	srand(unsigned int(time(nullptr)));
-
-	while (bRunning)
+	//C++ compiler라서 지원됨.
+	struct FVector2D
 	{
-		//Input
-		int Key = 0;
-		int NextPlayerX = PlayerX;
-		int NextPlayerY = PlayerY;
+		int X;
+		int Y;
+	};
 
-		int NextMonsterX = MonsterX;
-		int NextMonsterY = MonsterY;
+	//c style struct 선언
+	typedef struct _CharacterInfo {
+		FVector2D Location;
+		char Shape;
+	}FCharacterInfo;
 
-		int MonsterRand = rand() % 4;
+	FCharacterInfo PlayerInfo { 1, 1, 'P'}; //초기화 //main에서 해도 됨
+	FCharacterInfo MonsterInfo { 8, 8, 'M'};
 
+	//PlayerInfo
+	//int PlayerX = 1;
+	//int PlayerY = 1;
+	//char PlayerShape = 'P';
+	//
+	//MonsterInfo
+	//int MonsterX = 8;
+	//int MonsterY = 8;
+	//char MonsterShape = 'M';
+
+	int MonsterExcuteMoveTick = 10;
+	int MonsterTickCount = 1;
+
+	int NextPlayerX = 0;
+	int NextPlayerY = 0;
+
+	int NextMonsterX = 0;
+	int NextMonsterY = 0;
+
+	int Key = 0;
+
+	// srand(unsigned int(time(nullptr)));
+
+	//Declare
+	//선언만 먼저해줌
+	//Alt+Enter
+	void Input();
+	void Tick();
+	void Render();
+
+
+	int main(int argc, char* argv[])
+	{
+		//PlayerInfo.X = 1;
+		//PlayerInfo.Y = 1;
+		//PlayerInfo.Shape = 'P';
+
+		while (bRunning)
+		{
+			Input();
+			Tick();
+			Render();
+		}
+
+		return 0;
+	}
+
+
+	//Implementation,Define
+	void Input()
+	{
+		Key = 0;
 
 		if (_kbhit())
 		{
 			Key = _getch();
+
 			Key = tolower(Key);
 		}
+	}
 
-		//Tick
-		if (Key == 'w')
+	void Tick()
+	{
+		int NextPlayerX = PlayerInfo.Location.X;
+		int NextPlayerY = PlayerInfo.Location.Y;
+
+		int NextMonsterX = MonsterInfo.Location.X;
+		int NextMonsterY = MonsterInfo.Location.Y;
+
+		if(Key == 'w')
 		{
 			NextPlayerY--;
 		}
@@ -79,24 +410,209 @@ int main(int argc, char* argv[])
 			bRunning = false;
 		}
 
-		if (MonsterRand == 0)
+
+		if (MonsterTickCount % MonsterExcuteMoveTick == 0)
 		{
-			NextMonsterY--;
-		}
-		if (MonsterRand == 1)
-		{
-			NextMonsterY++;
-		}
-		if (MonsterRand == 2)
-		{
-			NextMonsterX--;
-		}
-		if (MonsterRand == 3)
-		{
-			NextMonsterX++;
+			MonsterTickCount = 0;
+			int Direction = rand() % 4; // 0 ~ 3
+
+			if (Direction == 0)
+			{
+				NextMonsterY--;
+			}
+			else if (Direction == 1)
+			{
+				NextMonsterY++;
+			}
+			else if (Direction == 2)
+			{
+				NextMonsterX--;
+			}
+			else if (Direction == 3)
+			{
+				NextMonsterX++;
+			}
 		}
 
+		//Predict
+		if (0 == Map[NextPlayerY][NextPlayerX])
+		{
+			PlayerInfo.Location.X = NextPlayerX;
+			PlayerInfo.Location.Y = NextPlayerY;
+		}
 
+		if (0 == Map[NextMonsterY][NextMonsterX])
+		{
+			MonsterInfo.Location.X = NextMonsterX;
+			MonsterInfo.Location.Y = NextMonsterY;
+		}
+
+		//충돌 판정
+		if (MonsterInfo.Location.X == PlayerInfo.Location.X
+			&& MonsterInfo.Location.Y == PlayerInfo.Location.Y)
+		{
+			//Battle
+			bRunning = false;
+		}
+
+		MonsterTickCount++;
+	}
+
+	void Render()
+	{
+		//Render
+		system("cls");
+		for (int Y = 0; Y < MAX_Y_SIZE; ++Y)
+		{
+			for (int X = 0; X < MAX_X_SIZE; ++X)
+			{
+				if (PlayerInfo.Location.X == X
+					&& PlayerInfo.Location.Y == Y)
+				{
+					cout << PlayerInfo.Shape << " ";
+				}
+				else if (MonsterInfo.Location.X == X
+					&& MonsterInfo.Location.Y == Y)
+				{
+					cout << MonsterInfo.Shape << " ";
+				}
+				else
+				{
+					cout << MapData[Map[Y][X]] << " ";
+				}
+			}
+			cout << endl;
+		}
+	}
+*/
+
+/*
+	#include <iostream>
+	#include <conio.h>
+
+	using namespace std;
+
+	#define MAX_Y_SIZE		10
+	#define MAX_X_SIZE		10
+
+	//전역변수
+	int Map[MAX_Y_SIZE][MAX_X_SIZE] =
+	{
+		{1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+		{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+		{1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
+	};
+
+	char MapData[10] = { ' ', '#', };
+
+	bool bRunning = true;
+
+	//PlayerInfo
+	int PlayerX = 1;
+	int PlayerY = 1;
+	char PlayerShape = 'P';
+
+	int MonsterX = 8;
+	int MonsterY = 8;
+	char MonsterShape = 'M';
+
+	int MonsterExcuteMoveTick = 10;
+	int MonsterTickCount = 1;
+
+	int NextPlayerX = PlayerX;
+	int NextPlayerY = PlayerY;
+
+	int NextMonsterX = MonsterX;
+	int NextMonsterY = MonsterY;
+
+	// srand(unsigned int(time(nullptr)));
+
+	//Declare
+	//선언만 먼저해줌
+	//Alt+Enter
+	void Input();
+	void Tick();
+	void Render();
+
+
+	int main(int argc, char* argv[])
+	{
+		while (bRunning)
+		{
+			Input();
+			Tick();
+			Render();
+		}
+
+		return 0;
+	}
+
+
+	//Implementation,Define
+	void Input()
+	{
+		int Key = 0;
+
+		if (_kbhit())
+		{
+			Key = _getch();
+
+			Key = tolower(Key);
+		}
+
+		if (Key == 'w')
+		{
+			NextPlayerY--;
+		}
+		if (Key == 's')
+		{
+			NextPlayerY++;
+		}
+		if (Key == 'a')
+		{
+			NextPlayerX--;
+		}
+		if (Key == 'd')
+		{
+			NextPlayerX++;
+		}
+		if (Key == 27) //esc
+		{
+			bRunning = false;
+		}
+	}
+
+	void Tick()
+	{
+		if (MonsterTickCount % MonsterExcuteMoveTick == 0)
+		{
+			MonsterTickCount = 0;
+			int Direction = rand() % 4; // 0 ~ 3
+
+			if (Direction == 0)
+			{
+				NextMonsterY--;
+			}
+			else if (Direction == 1)
+			{
+				NextMonsterY++;
+			}
+			else if (Direction == 2)
+			{
+				NextMonsterX--;
+			}
+			else if (Direction == 3)
+			{
+				NextMonsterX++;
+			}
+		}
 
 		//Predict
 		if (0 == Map[NextPlayerY][NextPlayerX])
@@ -105,14 +621,25 @@ int main(int argc, char* argv[])
 			PlayerY = NextPlayerY;
 		}
 
-
 		if (0 == Map[NextMonsterY][NextMonsterX])
 		{
 			MonsterX = NextMonsterX;
 			MonsterY = NextMonsterY;
 		}
 
+		//충돌 판정
+		if (MonsterX == PlayerX && MonsterY == PlayerY)
+		{
+			//Battle
+			//죽던가?
+			bRunning = false;
+		}
 
+		MonsterTickCount++;
+	}
+
+	void Render()
+	{
 		//Render
 		system("cls");
 		for (int Y = 0; Y < MAX_Y_SIZE; ++Y)
@@ -135,10 +662,164 @@ int main(int argc, char* argv[])
 			cout << endl;
 		}
 	}
+*/
 
 
-	return 0;
-}
+/*
+* 함수로 만들기 전
+	#include <iostream>
+	#include <conio.h>
+
+	using namespace std;
+
+
+	#define MAX_Y_SIZE		10
+	#define MAX_X_SIZE		10
+
+
+	int main(int argc, char* argv[])
+	{
+
+		int Map[MAX_Y_SIZE][MAX_X_SIZE] =
+		{
+			{1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+			{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+			{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+			{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+			{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+			{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+			{1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+			{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+			{1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+			{1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
+		};
+
+		//M
+		char MapData[10] = { ' ', '#', };
+
+		bool bRunning = true;
+
+		int PlayerX = 1;
+		int PlayerY = 1;
+		char PlayerShape = 'P';
+
+		int MonsterX = 8;
+		int MonsterY = 8;
+		char MonsterShape = 'M';
+
+		int MonsterExcuteMoveTick = 10;
+		int MonsterTickCount = 1;
+
+		while (bRunning)
+		{
+			//Input
+			int Key = 0;
+			int NextPlayerX = PlayerX;
+			int NextPlayerY = PlayerY;
+			int NextMonsterX = MonsterX;
+			int NextMonsterY = MonsterY;
+
+			if (_kbhit())
+			{
+				Key = _getch();
+				//Tick
+				Key = tolower(Key);
+			}
+
+			if (Key == 'w')
+			{
+				NextPlayerY--;
+			}
+			if (Key == 's')
+			{
+				NextPlayerY++;
+			}
+			if (Key == 'a')
+			{
+				NextPlayerX--;
+			}
+			if (Key == 'd')
+			{
+				NextPlayerX++;
+			}
+			if (Key == 27) //esc
+			{
+				bRunning = false;
+			}
+
+			if (MonsterTickCount % MonsterExcuteMoveTick == 0)
+			{
+				MonsterTickCount = 0;
+				int Direction = rand() % 4; // 0 ~ 3
+
+				if (Direction == 0)
+				{
+					NextMonsterY--;
+				}
+				else if (Direction == 1)
+				{
+					NextMonsterY++;
+				}
+				else if (Direction == 2)
+				{
+					NextMonsterX--;
+				}
+				else if (Direction == 3)
+				{
+					NextMonsterX++;
+				}
+			}
+
+			//Predict
+			if (0 == Map[NextPlayerY][NextPlayerX])
+			{
+				PlayerX = NextPlayerX;
+				PlayerY = NextPlayerY;
+			}
+
+			if (0 == Map[NextMonsterY][NextMonsterX])
+			{
+				MonsterX = NextMonsterX;
+				MonsterY = NextMonsterY;
+			}
+
+			//충돌판정
+			if (MonsterX == PlayerX && MonsterY == PlayerY)
+			{
+				bRunning = false;
+			}
+
+			MonsterTickCount++;
+
+			//Render
+			system("cls");
+			for (int Y = 0; Y < MAX_Y_SIZE; ++Y)
+			{
+				for (int X = 0; X < MAX_X_SIZE; ++X)
+				{
+					if (PlayerX == X && PlayerY == Y)
+					{
+						cout << PlayerShape << " ";
+					}
+					else if (MonsterX == X && MonsterY == Y)
+					{
+						cout << MonsterShape << " ";
+					}
+					else
+					{
+						cout << MapData[Map[Y][X]] << " ";
+					}
+				}
+				cout << endl;
+			}
+		}
+
+
+		return 0;
+	}
+
+*/
+	
 
 /*
 	int Inventory[10] = { 0, };
@@ -164,7 +845,6 @@ int main(int argc, char* argv[])
 		cout << endl;
 	}
 */
-
 
 
 /*
@@ -198,3 +878,4 @@ int main(int argc, char* argv[])
 	-> 지금 나오는 건 OS지원(C언어 기준)
 	-> unicode
 */
+
