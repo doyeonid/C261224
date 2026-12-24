@@ -223,6 +223,7 @@ void Render()
 
 bool Battle()
 {
+	srand((unsigned int)time(nullptr));
 
 	int Type = 0;
 	while (PlayerInfo.HP > 0 && MonsterInfo.HP > 0)
